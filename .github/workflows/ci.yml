@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Unit, Integration & E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install PostgreSQL binaries for disposable test cluster
+        run: sudo apt-get update && sudo apt-get install -y postgresql
+
+      - name: Add PostgreSQL binaries to PATH
+        run: |
+          PG_BIN="$(dirname "$(find /usr/lib/postgresql -name initdb | head -n 1)")"
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix server
+          npm ci --prefix client
+
+      - name: Lint and formatting check
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Client TypeScript typecheck and unit tests
+        run: |
+          npm run typecheck --prefix client
+          npm test --prefix client
+
+      - name: Server isolated integration tests and coverage
+        run: npm run coverage --prefix server
+
+      - name: Install Playwright Chromium
+        run: npx --prefix client playwright install --with-deps chromium
+
+      - name: Full-stack Playwright E2E and axe-core accessibility suite
+        run: npm run test:e2e

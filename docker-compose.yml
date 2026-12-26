@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: paper_trail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paper_trail_dev}
+      POSTGRES_DB: paper_trail
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paper_trail -d paper_trail"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: ./server
+    command: ["node", "migrate.js"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://paper_trail:${POSTGRES_PASSWORD:-paper_trail_dev}@db:5432/paper_trail
+      DATABASE_URL: postgresql://paper_trail:${POSTGRES_PASSWORD:-paper_trail_dev}@db:5432/paper_trail
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./server
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 5050
+      TRUST_PROXY: "1"
+      DATABASE_URL: postgresql://paper_trail:${POSTGRES_PASSWORD:-paper_trail_dev}@db:5432/paper_trail
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH in .env}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
+    ports:
+      - "5050:5050"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -qO- http://127.0.0.1:5050/health/ready || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build: ./client
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

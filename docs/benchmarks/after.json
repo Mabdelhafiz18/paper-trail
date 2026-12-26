@@ -1,0 +1,108 @@
+{
+  "mode": "after",
+  "node": "v22.23.1",
+  "postgres": "18.3",
+  "feed": {
+    "items": 12,
+    "bytes": 4010,
+    "rows": 13,
+    "count": 30,
+    "latencyMs": {
+      "p50": 1.876,
+      "p95": 4.017
+    },
+    "eventLoopDelayMs": {
+      "p50": 1.937,
+      "p95": 2.482,
+      "max": 3.095
+    },
+    "sql": "SELECT id, slug, title, excerpt, tags, author, cover_url, created_at,\n  updated_at, published_at, reading_minutes, status, revision FROM posts\n     WHERE status = 'published'\n     ORDER BY published_at DESC, id DESC\n     LIMIT $1 OFFSET $2",
+    "params": [
+      13,
+      0
+    ],
+    "explain": [
+      "Limit  (cost=0.28..6.97 rows=13 width=174) (actual time=0.012..0.081 rows=13.00 loops=1)",
+      "  Buffers: shared hit=5",
+      "  ->  Index Scan using posts_public_feed on posts  (cost=0.28..515.46 rows=1000 width=174) (actual time=0.009..0.036 rows=13.00 loops=1)",
+      "        Index Searches: 1",
+      "        Buffers: shared hit=5",
+      "Planning Time: 0.046 ms",
+      "Execution Time: 0.114 ms"
+    ]
+  },
+  "related": {
+    "items": 3,
+    "bytes": 991,
+    "rows": 3,
+    "count": 30,
+    "latencyMs": {
+      "p50": 2.64,
+      "p95": 3.328
+    },
+    "eventLoopDelayMs": {
+      "p50": 2.15,
+      "p95": 2.634,
+      "max": 2.763
+    },
+    "sql": "SELECT id, slug, title, excerpt, tags, author, cover_url, created_at,\n  updated_at, published_at, reading_minutes, status, revision FROM posts\n     WHERE status = 'published' AND id <> $1 AND tags && $2::text[]\n     ORDER BY (SELECT count(*) FROM unnest(tags) AS tag WHERE tag = ANY($2::text[])) DESC,\n              published_at DESC, id DESC\n     LIMIT 3",
+    "params": [
+      1,
+      [
+        "topic-1",
+        "series-1"
+      ]
+    ],
+    "explain": [
+      "Limit  (cost=272.99..272.99 rows=3 width=182) (actual time=6.107..6.129 rows=3.00 loops=1)",
+      "  Buffers: shared hit=200",
+      "  ->  Sort  (cost=272.99..273.88 rows=357 width=182) (actual time=6.104..6.117 rows=3.00 loops=1)",
+      "        Sort Key: ((SubPlan 1)) DESC, posts.published_at DESC, posts.id DESC",
+      "        Sort Method: top-N heapsort  Memory: 26kB",
+      "        Buffers: shared hit=200",
+      "        ->  Seq Scan on posts  (cost=0.00..268.37 rows=357 width=182) (actual time=0.031..5.479 rows=356.00 loops=1)",
+      "              Filter: ((id <> 1) AND (tags && '{topic-1,series-1}'::text[]) AND (status = 'published'::text))",
+      "              Rows Removed by Filter: 644",
+      "              Buffers: shared hit=200",
+      "              SubPlan 1",
+      "                ->  Aggregate  (cost=0.13..0.14 rows=1 width=8) (actual time=0.008..0.010 rows=1.00 loops=356)",
+      "                      ->  Function Scan on unnest tag  (cost=0.00..0.13 rows=2 width=0) (actual time=0.002..0.004 rows=1.10 loops=356)",
+      "                            Filter: (tag = ANY ('{topic-1,series-1}'::text[]))",
+      "                            Rows Removed by Filter: 1",
+      "Planning Time: 0.060 ms",
+      "Execution Time: 6.153 ms"
+    ]
+  },
+  "login": {
+    "count": 20,
+    "latencyMs": {
+      "p50": 46.79,
+      "p95": 47.921
+    },
+    "eventLoopDelayMs": {
+      "p50": 2.095,
+      "p95": 2.302,
+      "max": 2.789
+    }
+  },
+  "rounds": [
+    {
+      "statuses": {
+        "201": 12
+      },
+      "distinctSlugs": 12
+    },
+    {
+      "statuses": {
+        "201": 12
+      },
+      "distinctSlugs": 12
+    },
+    {
+      "statuses": {
+        "201": 12
+      },
+      "distinctSlugs": 12
+    }
+  ]
+}

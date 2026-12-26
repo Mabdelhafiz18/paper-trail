@@ -1,0 +1,96 @@
+{
+  "mode": "before",
+  "node": "v22.23.1",
+  "postgres": "18.3",
+  "feed": {
+    "items": 1000,
+    "bytes": 4235573,
+    "rows": 1000,
+    "count": 30,
+    "latencyMs": {
+      "p50": 37.937,
+      "p95": 54.786
+    },
+    "eventLoopDelayMs": {
+      "p50": 2.796,
+      "p95": 22.446,
+      "max": 27.148
+    },
+    "sql": "SELECT id, slug, title, excerpt, body, tags, author, cover_url, created_at, updated_at FROM posts  ORDER BY created_at DESC, id DESC",
+    "params": [],
+    "explain": [
+      "Sort  (cost=226.83..229.33 rows=1000 width=189) (actual time=3.578..5.050 rows=1000.00 loops=1)",
+      "  Sort Key: created_at DESC, id DESC",
+      "  Sort Method: quicksort  Memory: 211kB",
+      "  Buffers: shared hit=167",
+      "  ->  Seq Scan on posts  (cost=0.00..177.00 rows=1000 width=189) (actual time=0.013..1.835 rows=1000.00 loops=1)",
+      "        Buffers: shared hit=167",
+      "Planning Time: 0.072 ms",
+      "Execution Time: 6.540 ms"
+    ]
+  },
+  "related": {
+    "items": 3,
+    "bytes": 12709,
+    "rows": 356,
+    "count": 30,
+    "latencyMs": {
+      "p50": 3.628,
+      "p95": 4.656
+    },
+    "eventLoopDelayMs": {
+      "p50": 2.134,
+      "p95": 3.609,
+      "max": 4.166
+    },
+    "sql": "SELECT id, slug, title, excerpt, body, tags, author, cover_url, created_at, updated_at FROM posts WHERE id <> $1 AND ((',' || tags || ',') LIKE $2 OR (',' || tags || ',') LIKE $3)",
+    "params": [
+      1,
+      "%,topic-1,%",
+      "%,series-1,%"
+    ],
+    "explain": [
+      "Seq Scan on posts  (cost=0.00..194.50 rows=1 width=189) (actual time=0.009..0.888 rows=356.00 loops=1)",
+      "  Filter: ((id <> 1) AND ((((','::text || tags) || ','::text) ~~ '%,topic-1,%'::text) OR (((','::text || tags) || ','::text) ~~ '%,series-1,%'::text)))",
+      "  Rows Removed by Filter: 644",
+      "  Buffers: shared hit=167",
+      "Planning Time: 0.038 ms",
+      "Execution Time: 1.422 ms"
+    ]
+  },
+  "login": {
+    "count": 20,
+    "latencyMs": {
+      "p50": 63.635,
+      "p95": 68.444
+    },
+    "eventLoopDelayMs": {
+      "p50": 63.668,
+      "p95": 68.616,
+      "max": 69.206
+    }
+  },
+  "rounds": [
+    {
+      "statuses": {
+        "201": 6,
+        "500": 6
+      },
+      "distinctSlugs": 6
+    },
+    {
+      "statuses": {
+        "201": 5,
+        "500": 7
+      },
+      "distinctSlugs": 5
+    },
+    {
+      "statuses": {
+        "201": 6,
+        "500": 6
+      },
+      "distinctSlugs": 6
+    }
+  ]
+}

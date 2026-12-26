@@ -1,0 +1,28 @@
+# Dependencies (installed separately in server/ and client/)
+**/node_modules
+
+# Frontend build output
+client/dist
+*.local
+.vite
+
+*.log
+
+# Environment files (DATABASE_URL etc.) — never commit real secrets.
+.env
+
+.env.*
+!.env.example
+coverage/
+.envrc
+*.pem
+*.key
+*.dump
+*.sql.gz
+.neon/
+.vercel/
+.netlify/
+.DS_Store
+test-results/
+playwright-report/
+*.tsbuildinfo
